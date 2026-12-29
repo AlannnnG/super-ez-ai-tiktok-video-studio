@@ -1,0 +1,13 @@
+{
+  "name": "super-ez-ai-tiktok-video-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node studio.mjs hello",
+    "doctor": "node studio.mjs doctor",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}
