@@ -88,7 +88,7 @@
     const option = ([key,kind,name,desc]) => `<label class="option">
       <input type="radio" name="mode" value="${key}" ${draft.mode===key?'checked':''}>
       <span class="option-body">
-        <span class="mode-top">${icon(kind)}${key==='A'?`<b>${t('推荐','Default')}</b>`:''}</span>
+        <span class="mode-top">${icon(kind)}${key==='A'?`<b>${t('推荐','Recommended')}</b>`:''}</span>
         <strong>${key} · ${name}</strong><span class="sub">${desc}</span>
       </span></label>`;
     const ready = characters.filter(c=>c.status==='ready');
@@ -116,7 +116,7 @@
           </div>
           <p class="hint">${t('留空优先沿用原片，也可在 Codex 附上服装或场景参考图。','Leave blank to match the original, or attach reference photos in Codex.')}</p>
           <fieldset>
-            <legend><span class="star">★</span> ${t('首帧构图保护','Opening frame protection')}</legend>
+            <legend><span class="star">★</span> ${t('首帧构图保护','Opening frame protection')}<small>${t('请选择','Choose one')}</small></legend>
             <p class="hint">${t('先用你的人物还原原片的机位、姿势和构图。开场图就是定妆照，可能减少视频重做，但会额外生成图片。','Recreate the source camera angle, pose and framing with your character. The opening image also serves as the look reference. Extra images may save video attempts.')}</p>
             <div class="three">${opening().map(option).join('')}</div>
           </fieldset>
@@ -150,7 +150,9 @@
     const current = compose(draft,characters,en);
     $('#brief').textContent = current.text;
     $('[data-copy="brief"]').disabled = !current.ready;
-    $('#copy-note').textContent = current.ready ? '' : t('请选择是否全自动制作','Choose an automation option first');
+    $('#copy-note').textContent = current.ready ? '' : !draft.mode
+      ? t('请选择首帧模式 A、B 或 C','Choose opening frame mode A, B or C')
+      : t('请选择是否全自动制作','Choose an automation option first');
     $('#manual-desc').textContent = manualHint();
   }
 

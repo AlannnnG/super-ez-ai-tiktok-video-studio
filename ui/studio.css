@@ -159,7 +159,7 @@ dialog li+li{margin-top:9px}
   .mode-top b{display:none}
   .option:first-child .mode-top{color:var(--accent)}
   .three .option:first-child strong:after{content:"推荐";color:#a73112;background:#ffdfce;border-radius:5px;padding:1px 6px;font-size:11px;margin-left:10px}
-  :lang(en) .three .option:first-child strong:after{content:"Default"}
+  :lang(en) .three .option:first-child strong:after{content:"Recommended";display:inline-block}
   .three .option-body .sub{margin:1px 0 0}
   .two .option-body{padding:12px 11px}
   .two .option strong{padding-right:19px;font-size:14px}

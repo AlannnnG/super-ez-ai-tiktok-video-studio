@@ -15,7 +15,9 @@
 
 > 用刚才的人物拍同款。穿黑色外套，背景沿用原片。首帧选 A，先让我看图。只做一版。
 
-也可双击 `index.html`，切换中文或英文，选好要求，**把复制的创作单和原视频一起发给 Codex**。首页还可以浏览本地人物与作品，刷新后显示最近一次保存的进度。网页自身不连接 Muse、不上传资料、不扣积分。
+也可双击 `index.html`，切换中文或英文。先选 A、B 或 C，再选是否全自动，**把复制的创作单和原视频一起发给 Codex**。A 是推荐选项，首次打开和重置后均不预选。首页还可以浏览本地人物与作品，刷新后显示最近一次保存的进度。网页自身不连接 Muse、不上传资料、不扣积分。
+
+把参考图作为附件提供。创作文字只写画面要求，避免填入路径、网址、个人资料或手写的 `@图片1` 等标签。改衣服或背景时，说清要替换哪一项。只改衣服会保留原场景，改用文字指定新衣服会撤下旧服装参考图。
 
 ## 人物只建一次
 
@@ -69,6 +71,8 @@
 Extract the ZIP, open the project folder in Codex, send **Hello**, and follow the prompts. You need Node.js 22+, FFmpeg, ffprobe, a Codex session with browser control, and authorized access to Muse in Chrome or Edge. Double-click `index.html` and select EN to prepare a brief and browse your local catalog. Attach your video in the chat.
 
 Confirm the face and body shape once. The studio keeps an original portrait, five four-view sheets and hand and foot details. Add an outfit or location if desired. Otherwise, the source is the starting point.
+
+Choose both an opening mode and an automation option to copy the brief. A is recommended and starts unselected. Attach references separately and keep links, paths, personal details and manual attachment tags out of the prompt. Changing just the outfit keeps the scene. Describing a replacement outfit retires the old clothing image.
 
 - **A** prepares the first image of the full clip. **B** prepares one opening per shot. **C** goes straight to video.
 - **Automatic** continues without pausing for images. **Manual** waits for approval of A or B. C has no image checkpoint.

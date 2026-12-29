@@ -60,13 +60,14 @@ export function storeFor(root) {
     fs.renameSync(tmp,dest);
   }
   const write=(file,v)=>atomic(file,json(v));
-  function asset(file,dir,key,kind='image') {
+  function asset(file,dir,key,kind='image',validateHash) {
     text(file,'本地文件');
     check(!/^[\\/]{2}|[\r\n]/.test(file) && !file.replace(/^[a-z]:[\\/]/i,'').includes(':'),'只接受本地文件');
     const source=path.resolve(root,file), ext=path.extname(source).toLowerCase();
     check((kind==='image'?/^\.(png|jpe?g|webp|bmp)$/i:/^\.(mp4|mov|webm|mkv|m4v|avi)$/i).test(ext),'文件类型不支持 '+ext);
     check(fs.lstatSync(source).isFile(),'请指定本地媒体文件');
     const hash=hashFile(source);
+    validateHash?.(hash);
     const rel=dir+'/'+key.replaceAll(':','-')+'-'+hash.slice(0,14)+ext;
     const dest=inside(rel);
     fs.mkdirSync(path.dirname(dest),{recursive:true});

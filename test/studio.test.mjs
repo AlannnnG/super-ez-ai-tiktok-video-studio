@@ -232,3 +232,127 @@ test('new side chats bind on receipt, do not switch browsers or reissue during a
   assert.equal(call('show',{id}).thread,'example-thread');
   assert.throws(()=>call('receipt',{id,thread:'example-thread',receipt:'receipt-two'}));
 });
+
+test('a verified unsent order frees the new chat slot without reopening its own task',t=>{
+  const {call,connect}=fixture(t);
+  connect();
+  function draft(name) {
+    const {id}=call('character',{name,description:'短发'});
+    const {body,seal}=call('pack',{id});
+    return {id,body,seal,authorized:true,clean:true,names:[],thread:'new',browser:'edge'};
+  }
+  const a=draft('First'),b=draft('Second');
+  call('arm',a);
+  assert.throws(()=>call('arm',b),/上个新旁聊/);
+  assert.throws(()=>call('failed',{id:a.id,thread:'new',evidence:'未知'}));
+  assert.throws(()=>call('arm',b),/上个新旁聊/);
+  call('failed',{id:a.id,thread:'new',notSent:true,evidence:'未点发送，草稿仍在'});
+  assert.equal(call('arm',b).clickOnce,true);
+  assert.equal(call('show',{id:a.id}).order.state,'stopped');
+  assert.throws(()=>call('pack',{id:a.id}));
+});
+
+test('two B orders cannot claim identical partial results, even if the first is stopped',media,t=>{
+  const {call,model,clip,connect,send,png,root}=fixture(t);
+  connect();
+  const character=model(),source=clip();
+  const start=()=>{
+    const {id}=call('work',{source,character,mode:'B',auto:false});
+    call('plan',{id,shots});
+    return send(id);
+  };
+  const a=start(),b=start();
+  const duplicate=join(root,'renamed.png');
+  fs.copyFileSync(png(22),duplicate);
+  call('result',{...a,first:1,files:[png(22)]});
+  const mixed=()=>call('result',{...b,first:1,files:[duplicate]});
+  assert.throws(mixed,/重复/);
+  assert.equal(call('show',{id:b.id}).order.received.length,0);
+  assert.ok(!fs.existsSync(join(root,'workspace/works',b.id,'05_首帧构图/生成')));
+  call('failed',{...a,evidence:'本次任务已失败'});
+  assert.throws(mixed,/重复/);
+  call('revise',{id:a.id,requested:true,reason:'按原方案再做一版'});
+  assert.throws(mixed,/重复/);
+  assert.throws(()=>call('result',{...b,first:1,files:[png(23),png(23)]}),/重复/);
+  assert.equal(call('result',{...b,first:1,files:[png(23),png(24)]}).next,'confirm');
+});
+
+test('revised styling drops obsolete attachments through video and preserves other references',media,t=>{
+  const {call,model,clip,connect,send,png}=fixture(t);
+  connect();
+  const character=model();
+  assert.throws(()=>call('work',{character,mode:'A',auto:true,notes:'从 https://example.invalid 取图'}),/链接/);
+  const scene=call('library',{id:character,type:'scene',name:'山顶',file:png(25)});
+  const {id}=call('work',{source:clip(),character,mode:'A',auto:false,outfit:'红裙',outfitFile:png(19),sceneFile:png(20),scene:'海滩'});
+  call('plan',{id,shots});
+  const before=call('pack',{id});
+  const hash=(p,key)=>p.assets.find(a=>a.key===key)?.hash;
+  const preview=i=>call('result',{...send(id),first:1,files:[png(i)]});
+  preview(21);
+  const change=changes=>call('revise',{id,requested:true,reason:'按新要求调整',changes});
+  assert.throws(()=>change({outfit:'穿 @Image8 那件衣服'}),/标签/);
+  assert.equal(call('show',{id}).status,'confirm');
+  change({outfit:'绿色外套'});
+  const next=call('pack',{id});
+  assert.equal(hash(next,'outfit'),undefined);
+  assert.equal(hash(next,'scene'),hash(before,'scene'));
+  assert.match(next.body,/绿色外套/);
+  assert.doesNotMatch(next.body,/红裙/);
+  preview(22);
+  assert.throws(()=>change({sceneFile:png(25),sceneId:scene.id}));
+  change({sceneId:scene.id,outfitFile:png(24)});
+  const updated=call('pack',{id});
+  assert.ok(hash(updated,'scene')&&hash(updated,'outfit'));
+  assert.notEqual(hash(updated,'scene'),hash(before,'scene'));
+  assert.notEqual(hash(updated,'outfit'),hash(before,'outfit'));
+  assert.doesNotMatch(updated.body,/海滩|红裙|绿色外套/);
+  preview(23);
+  call('confirm',{id,yes:true});
+  const video=call('pack',{id});
+  for(const key of ['scene','outfit'])assert.equal(hash(video,key),hash(updated,key));
+  assert.doesNotMatch(video.body,/海滩|红裙|绿色外套/);
+});
+
+test('revised proportions survive full-body approval and subsequent modeling',media,t=>{
+  const {call,png,connect,send}=fixture(t);
+  connect();
+  const {id}=call('character',{name:'Example',description:'原设定宽肩',assets:{face:png(1)}});
+  call('approve',{id,part:'face',yes:true,bodyDesign:'肩宽，身材高挑'});
+  call('result',{...send(id),files:[png(2)]});
+  call('revise',{id,part:'full',requested:true,reason:'肩窄，身高中等'});
+  const checkBody=()=>{
+    const p=call('pack',{id});
+    assert.doesNotMatch(p.body,/肩宽|宽肩|高挑/);
+    assert.match(p.body,/肩窄，身高中等/);
+    return p;
+  };
+  checkBody();
+  call('result',{...send(id),files:[png(3)]});
+  call('approve',{id,part:'full',yes:true});
+  assert.equal(call('show',{id}).bodyDesign,'肩窄，身高中等');
+  const next=checkBody();
+  assert.equal(next.stage,'head');
+  assert.equal(next.assets.find(a=>a.key==='full').hash,call('show',{id}).assets.full.hash);
+});
+
+test('a stopped full-body order distinguishes retry from redesign, and newer instructions supersede both',media,t=>{
+  const {call,png,connect,send}=fixture(t);
+  connect();
+  const {id}=call('character',{name:'Example',assets:{face:png(1)}});
+  call('approve',{id,part:'face',yes:true,bodyDesign:'原设定高挑'});
+  assert.throws(()=>call('body',{id,bodyDesign:'见 workspace/inbox/example'}),/路径/);
+  const stop=()=>call('failed',{...send(id),evidence:'任务失败'});
+  stop();
+  call('revise',{id,requested:true,reason:'按原方案继续'});
+  assert.match(call('pack',{id}).body,/原设定高挑/);
+  stop();
+  call('revise',{id,requested:true,part:'full',reason:'身高中等'});
+  assert.equal(call('show',{id}).bodyDesign,'身高中等');
+  assert.doesNotMatch(call('pack',{id}).body,/原设定高挑/);
+  call('result',{...send(id),files:[png(2)]});
+  call('revise',{id,requested:true,part:'full',reason:'收窄肩线',bodyDesign:'窄肩'});
+  call('body',{id,bodyDesign:'肩宽适中'});
+  const last=call('pack',{id});
+  assert.match(last.body,/肩宽适中/);
+  assert.doesNotMatch(last.body,/收窄肩线|窄肩|原设定高挑|身高中等/);
+});

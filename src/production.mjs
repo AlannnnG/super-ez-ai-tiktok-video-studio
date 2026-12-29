@@ -3,7 +3,8 @@ import {basename} from 'node:path';
 import {check,text,optional,find,hashFile,timestamp} from './store.mjs';
 import {parts} from './characters.mjs';
 import {contactSheet,detectCuts,extractFrames,inspect,muxAudio} from './media.mjs';
-import {selectAssets} from './prompts.mjs';
+import {selectAssets,checkShots} from './prompts.mjs';
+import {checkPromptText} from './outbound.mjs';
 
 export function summarize(j) {
   const next=j.order?.state||({analysis:'plan',frames:'pack',confirm:'confirm',video:'pack',post:'finish',done:'deliver'})[j.status];
@@ -12,9 +13,17 @@ export function summarize(j) {
     imagesReceived:j.frames.length,delivery:j.final?.file,audio:j.audio};
 }
 
-function styling(c,d,db,base) {
+const styleKeys=['outfit','scene'];
+const styleFields=k=>[k,k+'Id',k+'File'];
+const changedStyle=(d,k)=>styleFields(k).some(key=>Object.hasOwn(d,key));
+const briefText=v=>checkPromptText(optional(v));
+function styling(c,d,db,base,previous=[]) {
   const extras=[];
-  for(const k of ['outfit','scene']) {
+  for(const k of styleKeys) {
+    if(!changedStyle(d,k)) {
+      extras.push(...previous.filter(a=>a.key===k));
+      continue;
+    }
     const ref=d[k+'Id'], file=d[k+'File'];
     check(!(ref&&file),'同类参考只选一个来源');
     let source=file;
@@ -27,12 +36,24 @@ function styling(c,d,db,base) {
   }
   return extras;
 }
+
+export function reviseStyling(s,j,changes,db) {
+  const allowed=['notes',...styleKeys.flatMap(styleFields)];
+  check(changes && typeof changes==='object' && !Array.isArray(changes) &&
+    Object.keys(changes).every(k=>allowed.includes(k)),'只能修改本片服装、场景和要求');
+  // Replacing one styling source also retires its old text or image.
+  for(const k of styleKeys) {
+    if(changedStyle(changes,k)) j.brief[k]=briefText(changes[k]);
+  }
+  if(Object.hasOwn(changes,'notes'))j.brief.notes=briefText(changes.notes);
+  j.extras=styling(find(s.characters,j.character),changes,db,j.base,j.extras);
+}
 export function work(s,d,db) {
   const ready=s.characters.filter(c=>c.status==='ready');
   const c=d.character?find(ready,d.character):check(ready.length===1 && ready[0],'请指定已建档的人物');
   check(['A','B','C'].includes(d.mode) && typeof d.auto==='boolean','请先让用户选择 ★ A/B/C 和是否全自动');
   const id='T'+String(s.works.length+1).padStart(3,'0'), base='workspace/works/'+id;
-  const brief={mode:d.mode,auto:d.auto,outfit:optional(d.outfit),scene:optional(d.scene),notes:optional(d.notes)};
+  const brief={mode:d.mode,auto:d.auto,outfit:briefText(d.outfit),scene:briefText(d.scene),notes:briefText(d.notes)};
   const extras=styling(c,d,db,base);
   const source=db.asset(d.source,base+'/01_原视频','source','video');
   const video=db.verify(source), dir=base+'/01_原视频/分析-'+randomUUID().slice(0,8);
@@ -80,6 +101,7 @@ export function validateShots(input,duration) {
     return shot;
   });
   check(Math.abs(duration-cursor)<0.0011,'最后一镜必须结束于视频时长 '+duration);
+  checkShots(shots);
   return shots;
 }
 export function plan(s,d,db) {

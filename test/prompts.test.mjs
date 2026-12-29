@@ -30,6 +30,29 @@ test('Inferred assets distinguish a selfie, hand performance and walk',()=>{
   assert.deepEqual(selectAssets([{action:'全身行走'}],keys),['face','head','full','legs','feet']);
   assert.ok(selectAssets([{beats:[{action:'抬手'}]}],keys).includes('hands'));
 });
+test('Fallback references ignore hidden groups without discarding visible neighbors',()=>{
+  const framing='自拍近景，腿脚都在画外';
+  assert.deepEqual(selectAssets([{framing}],keys),['face','head']);
+  assert.deepEqual(selectAssets([{framing,parts:[],action:'走路时挥手'}],keys),['face','head','arms','hands']);
+  assert.deepEqual(selectAssets([{framing,action:'迈步，脚步平稳'}],keys),['face','head']);
+  assert.deepEqual(selectAssets([{framing,parts:['legs','feet']}],keys),['face','legs','feet']);
+  assert.deepEqual(selectAssets([{framing:'仅见脸部、手部，腿部和双脚均未入镜'}],keys),['face','head','hands']);
+  assert.deepEqual(selectAssets([{framing:'看不到双手和下半身',action:'微笑'}],keys),['face','head']);
+  assert.deepEqual(selectAssets([{framing:'hands visible, legs and feet are out of frame',action:'walking'}],keys),['face','hands']);
+  assert.deepEqual(selectAssets([{framing:'no feet, hands and arms completely occluded, legs visible'}],keys),['face','legs']);
+  assert.deepEqual(selectAssets([{framing:'footage of a warm cafe, looking ahead'}],keys),['face']);
+});
+test('Partial occlusion, later beats and other shots preserve actual visible parts',()=>{
+  const opening='双手被桌面完全挡住，腿脚都在画外';
+  assert.deepEqual(selectAssets([{opening}],keys),['face']);
+  assert.deepEqual(selectAssets([{opening,beats:[{action:'右手入镜'}]}],keys),['face','hands']);
+  assert.deepEqual(selectAssets([{framing:'双手被部分遮挡，脚不入镜'}],keys),['face','hands']);
+  assert.deepEqual(selectAssets([{opening},{framing:'鞋子特写'}],keys),['face','feet']);
+  const shot={start:0,end:1,framing:'脸部近景，腿脚都在画外',action:'走路时微笑',camera:'固定机位'};
+  const body=draft('video','C',refs('source','face','head'),{shots:[shot]});
+  assert.match(body,/腿脚都在画外/);
+  assert.doesNotMatch(body,/承重脚贴地/);
+});
 test('All character prompts use only relevant labels and keep input names private',()=>{
   for (const part of keys) {
     const r = part==='face' ? refs('inspiration') : refs('face');

@@ -20,13 +20,16 @@ test('offline index includes all static dependencies and no remote assets',()=>{
 test('only a single ready character is preselected, and a draft never bypasses creation',()=>{
   assert.equal(initial(cast).character,'A01');
   assert.equal(initial([...cast,{id:'A03',status:'ready'}]).character,'');
-  assert.equal(initial([]).mode,'A');
+  assert.equal(initial([]).mode,'');
   assert.match(compose({character:'A02'},cast,false).text,/创建或选择人物/);
   assert.doesNotMatch(compose({character:'A02'},cast,true).text,/Sea/);
 });
-test('all brief modes require an explicit automation choice and preserve the specified details',()=>{
+test('the brief needs explicit choices for both opening frames and automation and preserves the specified details',()=>{
   const data = {...initial(cast), outfit:'black hoodie', setting:'hall', extra:'lens'};
   for(const en of [false,true]) {
+    for (const automation of ['auto','manual']) {
+      assert.equal(compose({...data,automation},cast,en).ready,false);
+    }
     for (const mode of ['A','B','C']) {
       assert.equal(compose({...data,mode},cast,en).ready,false);
       for(const automation of ['auto','manual']) {
@@ -38,7 +41,7 @@ test('all brief modes require an explicit automation choice and preserve the spe
       }
     }
     assert.equal(compose({...data,mode:'constructor',automation:'manual'},cast,en).ready,false);
-    assert.equal(compose({...data,automation:'YES'},cast,en).ready,false);
+    assert.equal(compose({...data,mode:'A',automation:'YES'},cast,en).ready,false);
   }
 });
 test('catalog links accept only encoded workspace-relative files and folders',()=>{
@@ -70,6 +73,29 @@ function open(snapshot,hash='') {
     input:(name,value)=>events.input({target:{name,value,closest:()=>true}}),
     get main(){return $('#content').innerHTML;}};
 }
+test('opening mode A is recommended but not selected on first load or reset',()=>{
+  const ui=open({characters:cast});
+  const disabled=()=>ui.$('[data-copy="brief"]').disabled;
+  assert.match(ui.main,/推荐/);
+  assert.doesNotMatch(ui.main,/<input type="radio"[^>]*checked/);
+  assert.match(ui.$('#brief').textContent,/首帧构图保护\s*待选择/);
+  ui.input('automation','auto');
+  assert.ok(disabled());
+  assert.match(ui.$('#copy-note').textContent,/首帧模式/);
+  ui.click({copy:'brief'});
+  assert.equal(ui.clipboard.length,0);
+  ui.click({},'language');
+  assert.match(ui.main,/Recommended/);
+  assert.match(ui.$('#brief').textContent,/Opening frame protection · Choose an option/);
+  assert.ok(disabled());
+  ui.input('mode','A');
+  assert.equal(disabled(),false);
+  ui.click({action:'reset'});
+  assert.doesNotMatch(ui.main,/<input type="radio"[^>]*checked/);
+  ui.input('mode','C');
+  assert.ok(disabled());
+  assert.match(ui.$('#copy-note').textContent,/automation/);
+});
 test('first launch without a catalog supports greeting, language, preview, reset and safe copying',async()=>{
   const ui=open();
   assert.match(ui.main,/你好/);

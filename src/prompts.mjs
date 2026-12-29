@@ -1,4 +1,6 @@
 // Pure functions. Paths and local project metadata never become Muse prompt text.
+import {checkPromptText} from './outbound.mjs';
+
 const purposes = {
   face: '唯一的角色身份照。五官、脸型、发际线和发型以此为准',
   head: '同一人的头部四视图。只补充转头时耳位、鼻尖、颌线、发缝和后脑轮廓',
@@ -27,34 +29,88 @@ const closeups = {
 };
 const join = lines => lines.filter(Boolean).join('\n');
 const clean = s => typeof s === 'string' ? s.trim().replace(/\s+/g, ' ') : '';
-const field = (heading, value) => clean(value) && heading + '　' + clean(value);
+const field = (heading, value) => {
+  const content = checkPromptText(clean(value));
+  return content && heading + '　' + content;
+};
 const tag = ref => '@' + ref.label;
 
 // A shot's explicit visual inventory wins over text, which may also mention
 // hidden parts, an absent prop or a comparison with an earlier composition.
 function visibleText(shot) {
   return [shot.opening, shot.framing, shot.action, shot.camera, shot.expression,
-    ...(shot.beats || []).map(b => b.action)].map(clean).join(' ');
+    ...(shot.beats || []).flatMap(b => [b.action, b.camera])].map(clean).join('。');
+}
+
+// Scope a visibility cue to its adjacent list ("腿脚", "hands and feet").
+// Keep the original text for Muse. Only the fallback reference picker uses this mask.
+const regions = {
+  lower: /下半身|下身|下肢|腰部?以下|\blower body\b/,
+  full: /全身|\bfull[ -]?(?:body|length)\b/,
+  head: /头部|面部|脸部?|\b(?:head|face)\b/,
+  torso: /上半身|上身|躯干|肩膀?|胸部?|腰部?|\b(?:upper body|torso|shoulders?|waist)\b/,
+  arms: /手臂|[前上双左右]臂|肘部?|\b(?:arms?|elbows?|forearms?)\b/,
+  hands: /手(?:部|指|背|掌|腕|心)?(?!机|臂)|掌心|指尖|\b(?:hands?|fingers?|palms?|wrists?)\b/,
+  legs: /腿部?|膝盖?|\b(?:legs?|knees?|thighs?)\b/,
+  feet: /脚(?:部|步|踝|尖|掌|跟|趾)?|足部?|鞋子?|\b(?:feet|foot|shoes?|toes?|heels?|ankles?)\b/
+};
+const terms = new RegExp(Object.entries(regions).map(([k,r]) => '(?<' + k + '>' + r.source + ')').join('|'), 'gi');
+const listGap = /^\s*(?:[、/&和与及或]|and|or)?\s*(?:[双两左右大小]|both |left |right )?$/i;
+const hiddenBefore = /(?:看不见|看不到|没有(?:露出)?|未露出|不见|不露出?|不显示|不拍到?|遮住|挡住|画(?:面)?外的?|\b(?:no|without|cannot see|can't see)(?: visible)?)\s*(?:[双两左右大小]|both |left |right )?$/i;
+const outside = /^(?:都|均|始终|全程|完全|一直)*(?:在(?:画面?|镜头|取景框)之?外|画面?外|不在画面?内?|(?:不|未|没有)(?:可见|露出|出镜|入镜|入画|出现)|看不见|看不到)/;
+const occluded = /^(?:都|均|完全|全程)?被(?![^，。；、,.]{0,8}(?:部分|局部|一半))[^，。；、,.]{0,8}(?:遮挡|遮住|挡住|裁掉)/;
+const offscreen = /^(?:(?:are|is|remain|both|entirely|fully|completely) )*(?:(?:out of|outside|below) (?:the )?(?:frame|shot|view)|off[ -]?(?:screen|camera)|not (?:visible|in (?:the )?frame|shown)|hidden|occluded|cropped out)\b/i;
+const visibleBefore = /(?:露出|可见|看到|看见|显露|[左右]|\b(?:left|right|visible))\s*$/i;
+const visibleAfter = /^(?:都|均|重新|随后|部分|逐渐|抬起)*(?:可见|出镜|入镜|入画|特写|露出|在画面?内|进入画面)|^(?:(?:is|are|both|partially) )*(?:visible|in frame|enters? (?:the )?frame|close-up)\b/i;
+
+function visibleCues(shot) {
+  const raw = visibleText(shot);
+  const words = [...raw.matchAll(terms)];
+  const hidden = new Set(), seen = new Set();
+  let text = '', pos = 0;
+  for (let i = 0; i < words.length;) {
+    const start = words[i].index, parts = [];
+    let end;
+    do {
+      const word = words[i++];
+      parts.push(Object.keys(word.groups).find(k => word.groups[k]));
+      end = word.index + word[0].length;
+    } while (i < words.length && listGap.test(raw.slice(end, words[i].index)));
+    const before = raw.slice(Math.max(0,start-40), start), after = raw.slice(end,end+60).trimStart();
+    const absent = hiddenBefore.test(before) || outside.test(after) || occluded.test(after) || offscreen.test(after);
+    if (absent) {
+      text += raw.slice(pos,start) + ' ';
+      pos = end;
+      for (const k of parts) hidden.add(k);
+    } else if (visibleBefore.test(before) || visibleAfter.test(after)) {
+      for (const k of parts) seen.add(k);
+    }
+  }
+  // Mere movement (e.g. walking) does not override the crop, but a later reveal does.
+  if (hidden.has('lower')) { hidden.add('legs'); hidden.add('feet'); }
+  for (const k of seen) hidden.delete(k);
+  if (hidden.has('legs') && !seen.has('full')) hidden.add('full');
+  return {text:text + raw.slice(pos), hidden};
 }
 function inferParts(shot) {
   if (shot.parts?.length) return shot.parts;
-  const t = visibleText(shot);
+  const {text:t, hidden} = visibleCues(shot);
   const keys = new Set();
   const add = (...parts) => parts.forEach(p => keys.add(p));
-  if (shot.expression || /头部|面部|脸|发型|眉眼|微笑|自拍|口播|转头|回头|转身|背面|背影|近景|半身|全身|face|head|portrait|selfie|talking|smile/i.test(t)) add('head');
-  if (/全身|全景|背影|转身|起身|转体|站起|起跳|行走|迈步|走路|跑步|步伐|舞步|脚步|full[ -]?(body|length)|walk|dance|dancing|jump|running/i.test(t)) add('full');
+  if (shot.expression || /头部|面部|脸|发型|眉眼|微笑|自拍|口播|转头|回头|转身|背面|背影|近景|半身|全身|\b(?:face|head|portrait|selfie|talking|smile|smiling)\b/i.test(t)) add('head');
+  if (/全身|全景|背影|转身|起身|转体|站起|起跳|行走|迈步|走路|跑步|步伐|舞步|脚步|\b(?:full[ -]?(?:body|length)|walk(?:s|ing)?|dance|dancing|jump(?:s|ing)?|running)\b/i.test(t)) add('full');
   if (/半身|胸|腰|肩|躯干|上身|上半|扭胯|手势舞|torso|waist|shoulder|upper body/i.test(t)) add('torso');
-  if (/手势|手指|手掌|掌心|手背|拇指|指尖|食指|握|指节|手心|拍手|挥手|双手|[左右抬伸举放摆招]手|手部|翻腕|掌背|hand|finger|palm|grip/i.test(t)) add('hands');
-  if (/肘|手臂|双臂|肩膀|前臂|上臂|抬臂|展臂|抬手|挥手|手势舞|伸手|举手|招手|elbow|arm\b|arms\b|waving/i.test(t)) add('arms');
-  if (/全身|下身|下半身|腿|膝|步伐|迈步|行走|走路|跑步|踏步|舞步|起跳|落脚|leg|knee|walk|dance|dancing|jump/i.test(t)) add('legs');
-  if (/足部|脚|鞋|踮|踝|落地|踏步|步伐|迈步|行走|走路|跑步|舞步|feet|foot|heel|toe|shoe|walk/i.test(t)) add('feet');
+  if (/手势|手指|手掌|掌心|手背|拇指|指尖|食指|握|指节|手心|拍手|挥手|双手|[左右抬伸举放摆招]手|手部|翻腕|掌背|\b(?:hands?|fingers?|palms?|grip)\b/i.test(t)) add('hands');
+  if (/肘|手臂|双臂|肩膀|前臂|上臂|抬臂|展臂|抬手|挥手|手势舞|伸手|举手|招手|\b(?:elbows?|(?:fore)?arms?|waving)\b/i.test(t)) add('arms');
+  if (/全身|下身|下半身|腿|膝|步伐|迈步|行走|走路|跑步|踏步|舞步|起跳|落脚|\b(?:legs?|knees?|walk(?:s|ing)?|dance|dancing|jump(?:s|ing)?)\b/i.test(t)) add('legs');
+  if (/足部|脚|鞋|踮|踝|落地|踏步|步伐|迈步|行走|走路|跑步|舞步|\b(?:feet|foot|heels?|toes?|shoes?|walk(?:s|ing)?)\b/i.test(t)) add('feet');
   if (/手势舞|hand dance/i.test(t)) add('head');
-  if (/hand dance/i.test(t) && !/全身|腿|脚|full[ -]?body/i.test(t)) {
+  if (/hand dance/i.test(t) && !/全身|腿|脚|full[ -]?body|\b(?:legs?|feet|foot)\b/i.test(t)) {
     keys.delete('full');
     keys.delete('legs');
     add('torso','arms','hands','head');
   }
-  return [...keys];
+  return [...keys].filter(k => !hidden.has(k));
 }
 
 export function selectAssets(shots, availableKeys) {
@@ -112,14 +168,20 @@ const shotId = i => '镜头 ' + String(i + 1).padStart(2, '0');
 const original = i => 'original:' + (i + 1);
 const frame = i => 'frame:' + (i + 1);
 
-function checkShots(shots) {
+export function checkShots(shots) {
   if (!Array.isArray(shots) || !shots.length) throw new Error('请先提供原片镜头。');
   for (const [i, shot] of shots.entries()) {
     const {start, end, action, camera, framing, beats = []} = shot;
     if (![start,end].every(Number.isFinite) || start < 0 || end <= start || (i && start < shots[i - 1].end - 1e-6)) throw new Error(shotId(i) + ' 的时码无效或重叠。');
     if (![action,camera,framing].every(clean)) throw new Error(shotId(i) + ' 缺少动作、机位或构图。');
+    // Check motion and dialogue before a still is requested, too.
+    for (const value of [action,camera,framing,shot.opening,shot.transition,shot.expression,shot.light,shot.audio]) {
+      checkPromptText(clean(value));
+    }
     let prev = start;
     for (const beat of beats) {
+      checkPromptText(clean(beat.action));
+      checkPromptText(clean(beat.camera));
       if (![beat.start,beat.end].every(Number.isFinite) || beat.start < prev - 1e-3 || beat.end <= beat.start || beat.end > end + 1e-6 || !clean(beat.action)) throw new Error(shotId(i) + ' 的动作拍点超出镜头、重叠或缺少描述。');
       prev = beat.end;
     }
@@ -200,7 +262,7 @@ export function productionPrompt({stage, shots, refs, brief, source}) {
   const labels = checkRefs(refs, new Set([...required, ...bodyParts, 'outfit', 'scene']));
   for (const key of required) if (!labels.has(key)) throw new Error('本阶段缺少附件 ' + key);
   const actor = labels.get('face');
-  const dimensions = source.width && source.height ? source.width + ' × ' + source.height + '，' : '';
+  const dimensions = source.width && source.height ? checkPromptText(source.width + ' × ' + source.height + '，') : '';
   const duration = source.duration || shots.at(-1).end;
   return join([
     still

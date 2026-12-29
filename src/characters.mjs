@@ -1,4 +1,7 @@
 import {check,find,reviewPending,text,optional,timestamp} from './store.mjs';
+import {checkPromptText} from './outbound.mjs';
+
+const proportions=value=>checkPromptText(text(value,'身材要求'));
 
 export const parts={
   face:'01_原始人物',full:'02_全身四视图',head:'03_头部四视图',torso:'04_躯干四视图',
@@ -20,7 +23,7 @@ function sync(c) {
 export function character(s,d,db) {
   const id='A'+String(s.characters.length+1).padStart(2,'0');
   const c={id,base:'workspace/characters/'+id,name:text(d.name,'name',100),
-    description:optional(d.description),assets:{},library:[],history:[],faceOK:false,fullOK:false};
+    description:checkPromptText(optional(d.description)),assets:{},library:[],history:[],faceOK:false,fullOK:false};
   if(d.inspiration) c.inspiration=db.asset(d.inspiration,c.base+'/设计参考','inspiration');
   s.characters.push(c);
   return d.assets?supply(s,{id,assets:d.assets},db):sync(c);
@@ -42,13 +45,17 @@ export function approve(s,d,db) {
   check(!c.order && d.yes===true && d.part && reviewPending(c)===d.part && c.assets[d.part],'请先展示待确认的人物图并取得用户同意');
   db.verify(c.assets[d.part]);
   c[d.part+'OK']=true;
-  if(d.bodyDesign!=null) return bodyDesign(s,d);
+  if(d.bodyDesign!=null) {
+    if(d.part==='face')return bodyDesign(s,d);
+    c.bodyDesign=proportions(d.bodyDesign);
+  }
   return sync(c);
 }
 export function bodyDesign(s,d) {
   const c=find(s.characters,d.id);
   check(c.faceOK && !c.assets.full && !c.order,'只能在定脸后、提交全身图前调整身材设定');
-  c.bodyDesign=text(d.bodyDesign,'身材要求');
+  c.bodyDesign=proportions(d.bodyDesign);
+  delete c.revision;
   return sync(c);
 }
 export function library(s,d,db) {

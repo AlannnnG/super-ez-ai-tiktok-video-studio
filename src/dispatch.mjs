@@ -3,8 +3,9 @@
 import {basename} from 'node:path';
 import {text,check,item,digest,timestamp} from './store.mjs';
 import {parts,describe,personPacket,supply,revisePerson} from './characters.mjs';
-import {workPacket,summarize} from './production.mjs';
+import {workPacket,summarize,reviseStyling} from './production.mjs';
 import {characterPrompt,productionPrompt} from './prompts.mjs';
+import {checkPromptText} from './outbound.mjs';
 
 const isPerson = j=>!!j.assets;
 const all=s=>[...s.characters,...s.works];
@@ -22,18 +23,20 @@ export function pack(s,d,db) {
   check(!j.order,'已有提交记录，先核对原单，不能再次发送');
   const {stage,refs,count}=isPerson(j)?personPacket(j,d):workPacket(j);
   const tally={image:0,video:0};
-  if(d.labels)check(Array.isArray(d.labels)&&d.labels.length===refs.length,'请核对实际标签');
+  if(d.labels!==undefined)check(Array.isArray(d.labels)&&d.labels.length===refs.length&&
+    d.labels.every(label=>typeof label==='string'),'请核对实际标签');
   const assets=refs.map((a,i)=>{
     const path=db.verify(a), kind=a.meta.kind;
     const label=d.labels?.[i]??((kind==='video'?'Video':'Image')+(++tally[kind]));
     check(typeof label==='string','附件标签无效');
     return {key:a.key,label,file:a.file,path,name:basename(path),hash:a.hash};
   });
-  const description=[j.description,stage!=='face' && j.bodyDesign && '最新身材设定以此为准，保留已确认脸型。'+j.bodyDesign].filter(Boolean).join(' ');
+  const description=stage!=='face' && j.bodyDesign
+    ? '保留已确认脸型。身材设定以此为准。'+j.bodyDesign : j.description;
   let body=isPerson(j)?characterPrompt({part:stage,description,refs:assets}):
     productionPrompt({stage,refs:assets,brief:j.brief,source:j.source.meta,
       shots:stage==='frames'?j.shots.slice(0,count):j.shots});
-  if(j.revision)body+='\n用户本次指定的调整　'+j.revision;
+  if(j.revision)body+='\n用户本次指定的调整　'+checkPromptText(j.revision);
   const packet={id:j.id,stage,count,thread:j.thread||'new',browser:s.browser,
     sequence:j.history.length+1,assets,body};
   return {...packet,seal:digest(JSON.stringify(packet))};
@@ -45,7 +48,7 @@ export function arm(s,d,db) {
   const p=pack(s,d,db);
   if(d.thread!=='new') unique(s,j,d.thread);
   if(j.thread) check(d.thread===j.thread,'请回到原旁聊');
-  else if(d.thread==='new')check(!all(s).some(x=>x.order?.thread==='new'),'请先核实上个新旁聊的正式编号');
+  else if(d.thread==='new')check(!all(s).some(x=>x.order?.thread==='new' && x.order.state!=='stopped'),'请先核实上个新旁聊的正式编号');
   check(p.seal===d.seal && typeof d.body==='string' && d.body.replaceAll('\r\n','\n')===p.body,'正文或任务已变，重新核对网页草稿');
   check(Array.isArray(d.names)&&d.names.length===p.assets.length&&p.assets.every((a,i)=>a.name===d.names[i]),'请核对网页附件顺序和文件名');
   const dir=j.base+(isPerson(j)?'/制作记录':'/06_提示词');
@@ -90,13 +93,20 @@ export function result(s,d,db) {
   check(Array.isArray(d.files) && d.files.length && d.files.length+o.received.length<=o.count,'请按顺序提供本单剩余回件');
   const stage=o.stage;
   if(stage==='frames')check(d.first===o.received.length+1,'请标明本批首张图的镜头序号 first');
-  const ids=new Set([...o.assets,...o.received].map(a=>a.hash));
+  // Include partial and stopped batches. Reject duplicates before copying to
+  // another work's folder, even when the downloaded file has been renamed.
+  const ids=new Set(o.assets.map(a=>a.hash));
+  for(const task of all(s)) {
+    for(const order of [...task.history,task.order]) {
+      for(const a of order?.received??[])ids.add(a.hash);
+    }
+  }
+  const uniqueResult=hash=>check(!ids.has(hash),'回件重复或与输入相同，请查原单');
   const people=isPerson(j);
   for(const file of d.files) {
     const n=o.received.length+1;
     const dir=people?parts[stage]:stage==='frames'?'05_首帧构图/生成':'07_生成结果';
-    const a=db.asset(file,j.base+'/'+dir,stage==='frames'?'frame:'+n:stage,stage==='video'?'video':'image');
-    check(!ids.has(a.hash) && !all(s).some(x=>x.history.some(h=>h.received.some(t=>t.hash===a.hash))),'回件重复或与输入相同，请查原单');
+    const a=db.asset(file,j.base+'/'+dir,stage==='frames'?'frame:'+n:stage,stage==='video'?'video':'image',uniqueResult);
     ids.add(a.hash);
     o.received.push(a);
   }
@@ -119,12 +129,14 @@ export function result(s,d,db) {
 }
 
 // No automatic retry. Only a new user request may reopen a stopped task or a preview.
-export function revise(s,d) {
+export function revise(s,d,db) {
   const j=item(s,d.id);
   check(d.requested===true,'仅在用户明确要求后调整');
-  const reason=text(d.reason,'调整要求');
+  const reason=checkPromptText(text(d.reason,'调整要求'));
+  const updatingBody=isPerson(j) && (d.part==='full'||d.bodyDesign!=null);
   if(j.order) {
     check(j.order.state==='stopped','尚有任务进行中，先核对原单');
+    if(updatingBody)check(j.order.stage==='full','只能在全身图阶段修改身材');
     j.history.push(j.order);
     delete j.order;
   } else if(isPerson(j)) {
@@ -134,13 +146,17 @@ export function revise(s,d) {
     j.frames=[];
     j.status='frames';
   }
-  if(j.status==='frames' && d.changes) {
-    for(const key of Object.keys(d.changes)) {
-      check(['outfit','scene','notes'].includes(key),'只能修改本片服装、场景和要求');
-      j.brief[key]=text(d.changes[key],key);
-    }
+  if(d.changes!=null) {
+    check(!isPerson(j) && (j.status==='frames'||(j.status==='video'&&j.brief.mode==='C')),
+      '请在生成首帧前调整服装和场景，已确认首帧的作品需另建版本');
+    reviseStyling(s,j,d.changes,db);
   }
-  j.revision=reason;
+  if(updatingBody) {
+    check(j.faceOK && !j.fullOK && !j.assets.full,'只能在定脸后、确认全身前修改身材');
+    j.bodyDesign=checkPromptText(text(d.bodyDesign??reason,'身材要求'));
+  }
+  if(updatingBody && j.bodyDesign===reason)delete j.revision;
+  else j.revision=reason;
   j.updatedAt=timestamp();
   return isPerson(j)?describe(j):summarize(j);
 }

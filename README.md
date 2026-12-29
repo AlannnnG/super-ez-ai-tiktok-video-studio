@@ -1,12 +1,14 @@
 # Super Easy AI TikTok Video Auto Studio with Muse
 
-[**English**](#english)　·　[**中文**](#中文)　·　[Download ZIP / 下载 v0.1.0](https://github.com/AlannnnG/super-ez-ai-tiktok-video-studio/releases/download/v0.1.0/Super-Easy-AI-TikTok-Video-Auto-Studio-with-Muse-0.1.0.zip)　·　[MIT](LICENSE)
+[**English**](#english)　·　[**中文**](#中文)　·　[Download ZIP / 下载 v0.1.1](https://github.com/AlannnnG/super-ez-ai-tiktok-video-studio/releases/download/v0.1.1/Super-Easy-AI-TikTok-Video-Auto-Studio-with-Muse-0.1.1.zip)　·　[MIT](LICENSE)
 
 ## English
 
 **Make short videos with your own AI character.**
 
 Super Easy is a little side project I put together for fun while making videos for Douyin and TikTok with Muse.
+
+> **[What’s new in v0.1.1](https://github.com/AlannnnG/super-ez-ai-tiktok-video-studio/releases/tag/v0.1.1)** · The brief now waits for you to choose A, B or C. The studio checks for duplicate opening images across jobs, blocks common links and file paths in prompts, and remembers your revised character and styling choices.
 
 ### Why I built it
 
@@ -40,7 +42,7 @@ If colors look too vivid, try lowering saturation or vibrance a little. If the d
 
 [TikTok](https://newsroom.tiktok.com/partnering-with-our-industry-to-advance-ai-transparency-and-literacy?lang=en), [Douyin](https://trust.douyin.com/article/69831756697378034) and other platforms may label these videos as AI-generated. Follow each platform’s disclosure rules, even after editing.
 
-> **v0.1.0** · Tested offline with simulated orders. Live Muse generation still needs testing and may use credits.
+> **v0.1.1 pre-release** · Tested offline with simulated orders. Live Muse generation still needs testing and may use credits.
 
 ### MIT license
 
@@ -57,6 +59,8 @@ I hope this saves you some time. Have fun!
 **用自己的 AI 角色拍短视频。**
 
 这是我平时用 Muse 做抖音和 TikTok 视频时，顺手搭着玩的一个小东西。
+
+> **[v0.1.1 更新说明](https://github.com/AlannnnG/super-ez-ai-tiktok-video-studio/releases/tag/v0.1.1)** · 网页创作单改为手动选择 A/B/C。不同任务分批收图时会检查重复首帧，提示词会拦截常见链接和文件路径。改过的身材、服装和场景也会沿用到后续步骤。
 
 ### 为什么做这个项目
 
@@ -90,7 +94,7 @@ I hope this saves you some time. Have fun!
 
 [抖音](https://trust.douyin.com/article/69831756697378034)、[TikTok](https://newsroom.tiktok.com/partnering-with-our-industry-to-advance-ai-transparency-and-literacy?lang=en) 等平台可能识别并标注 AI 生成的视频。做过后期也请按平台要求主动标注。
 
-> **v0.1.0** · 已通过离线模拟测试，Muse 在线生成待实测，生图和视频可能消耗积分。
+> **v0.1.1 预发布版** · 已通过离线模拟测试，Muse 在线生成待实测，生图和视频可能消耗积分。
 
 ### MIT 开源许可
 

@@ -4,7 +4,7 @@ const StudioBrief = (() => {
   const initial = characters => {
     const ready = characters.filter(c => c.status === 'ready');
     return { character: ready.length === 1 ? ready[0].id : '', outfit: '', setting: '',
-      extra: '', mode: 'A', automation: '' };
+      extra: '', mode: '', automation: '' };
   };
   const path = (raw, type) => {
     // Snapshot paths are raw relative filenames, never URLs or executable content.

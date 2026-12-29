@@ -15,7 +15,7 @@
 3. 只有当缺少对应素材时才使用下方 pack 至 result 流程。next 为 approve 时展示 preview，在用户确认后 `approve` 加 `{"id":"A01","part":"face","yes":true}`。身材同理把 part 换成 full。拒绝当前预览见 revise。只确认脸和全身比例，其余获准的部位自动补齐。ready 后展示成套档案并运行 brief。
 4. 用户要求留下某个造型或场景时，`library` 参数 `{"id":"A01","type":"outfit","name":"黑外套","file":"workspace/inbox/coat.png"}`，场景用 scene。保存返回的 R 编号，作用域限此人物。
 
-定脸后、全身图提交前，用户给出新身材要求时运行 `body`，例如 `{"id":"A01","bodyDesign":"身材高挑，肩线自然"}`。也可以在 approve 身份照时同时传 bodyDesign。修改后重新 pack。不要把这项要求留在对话里却漏出提交稿。
+定脸后、全身图提交前，用户给出新身材要求时运行 `body`，例如 `{"id":"A01","bodyDesign":"身材高挑，肩线自然"}`。也可以在 approve 身份照时同时传 bodyDesign。写入完整的新要求，保留用户未修改的细节。新身材描述替换先前设定，脸仍以身份照为准。修改后重新 pack。
 
 ## 视频任务与分镜
 
@@ -48,7 +48,13 @@
 | receipt | id、真实正式 thread、本轮唯一 receipt 字符串。没有可用编号时先保持 uncertain 核对真实任务。 |
 | result | id、thread、receipt、files 本地媒体路径数组。每个建模部位一张，视频一个。首帧订单还要 first，表示本批第一张镜头序号，从 1 开始。若共 5 张先收到 2 张，下一次 first 为 3，使用同一回执。 |
 | failed | 已登记回执的订单带 id、thread、receipt、evidence。若仍在 uncertain 且确定未发出，提供 id、thread、notSent 为 true 和 evidence。无法判断不要使用。进入 stopped 后等待用户决定。 |
-| revise | 只有用户明确要求时，传 id、requested 为 true、reason 为新要求。人物预览另传 part。能调整待确认的面貌或全身、整批待确认首帧，或恢复一笔已停止的提交。说明重做整批涉及的张数。调整首帧时，若要求需延续到视频，同时传 changes，例如 `{"outfit":"绿色短外套","notes":"保持袖口卷起"}`。同样支持 scene。已交付视频若需新版，另建作品并保留原版。 |
+| revise | 只有用户明确要求时，传 id、requested 为 true、reason 为新要求。人物预览另传 part。能调整待确认的面貌或全身、整批待确认首帧，或恢复一笔已停止的提交。说明重做整批涉及的张数。已交付视频若需新版，另建作品并保留原版。 |
+
+### 修改时要保留哪些资料
+
+- 修改待确认的身材时传 `{"id":"A01","requested":true,"part":"full","reason":"按新的肩宽重做","bodyDesign":"身高中等，肩窄，四肢比例自然"}`。未填 bodyDesign 时，full 会用 reason 作为后续建模设定。全身图订单停止后，若只是按原方案重试，省略 part 和 bodyDesign。若用户同时改身材，应传 full 和完整新设定。
+- 用户换衣服或场景时，必须把变更写进 `changes`，不要只写 reason。例如 `{"id":"T001","requested":true,"reason":"换外套","changes":{"outfit":"绿色短外套","notes":"袖口卷起"}}`。旧衣服图会从本次及后续附件中撤下，原场景不变。换图可传 outfitFile、outfitId、sceneFile 或 sceneId，使用规则与 work 相同。要沿用同类文字或图，需在 changes 中一起重填。可用空字符串清除该项，回到沿用原片的规则。
+- 服装和场景在重新制作首帧时修改，C 模式可在已停止的视频任务恢复时修改。A/B 已确认的首帧不能与新造型混用，另建作品保留原版。
 
 ## 交付
 
