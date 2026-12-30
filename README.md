@@ -1,28 +1,26 @@
 # Super Easy AI TikTok Video Auto Studio with Muse
 
-[**English**](#english)　·　[**中文**](#中文)　·　[Download ZIP / 下载 v0.1.2](https://github.com/AlannnnG/super-ez-ai-tiktok-video-studio/releases/download/v0.1.2/Super-Easy-AI-TikTok-Video-Auto-Studio-with-Muse-0.1.2.zip)　·　[MIT](LICENSE)
+[**English**](#english)　·　[**中文**](#中文)　·　[Download ZIP / 下载 v0.1.3](https://github.com/AlannnnG/super-ez-ai-tiktok-video-studio/releases/download/v0.1.3/Super-Easy-AI-TikTok-Video-Auto-Studio-with-Muse-0.1.3.zip)　·　[MIT](LICENSE)
 
 ## English
 
-**Make short videos with your own AI character.**
+**AI video made simple for complete beginners.** Recreate a viral TikTok with your own AI character.
 
-Super Easy is a little side project I put together for fun while making videos for Douyin and TikTok with Muse.
+No coding or prompt writing needed. The project includes a [prompt library](skills/super-prompts/SKILL.md) for character consistency, framing and camera movement. Tell Codex what you want in plain language and it writes the prompts for each shot in Muse Video 2.
 
-> **[What’s new in v0.1.2](https://github.com/AlannnnG/super-ez-ai-tiktok-video-studio/releases/tag/v0.1.2)** · Fixed a bug that could reuse a generated video as the source for a redo. The studio now keeps the previous version and starts fresh from your original clip and the same character’s saved references.
+### Make your first video
+
+1. **Get connected.** Download and unzip the project, open the folder in Codex and send **`Hello`**. Follow the [setup guide](GUIDE.md#english) to check your tools and connect to Muse in Chrome or Edge.
+2. **Create your character.** Send a photo or describe the character. Confirm the face and body shape once.
+3. **Attach the original clip in Codex.** Say what to keep or change. Outfit and background images are optional. Codex will ask about opening frames and automation.
+
+> Use my character for this dance. Keep the camera moves and the room. Give her a black hoodie. Show me the opening image first.
+
+With your permission, Codex picks the saved character images, uploads them to Muse and saves the finished video locally with the original audio when available. You don’t have to drag the same photos into Muse for every video.
 
 ### Why I built it
 
-For one clip, picking a few character photos was easy. Doing it for every clip got old. I kept dragging the same images from Codex into Muse, rewriting prompts and sorting downloads. So I put those steps together and let Codex handle them.
-
-I also wanted someone making their first AI video to be able to follow along, even if they’d never written a prompt.
-
-### Who it’s for
-
-**New to AI video?** Open the unzipped folder in Codex and send **`Hello`**. Follow the [guide](GUIDE.md) to connect Muse in Chrome or Edge, then create a character from a photo or a description.
-
-**Already using Muse?** Once your character is ready, send a reference clip and tell Codex what to change. With your permission, Codex selects and uploads the pictures, writes the prompts, submits the job and saves the video locally with the original audio when available.
-
-> Give my character a black hoodie. Keep the room from the clip. Use A for the opening frame and run the rest automatically.
+I built this little side project while making videos for Douyin and TikTok. I wanted to spend less time picking photos and rewriting prompts, and make the same workflow easy to follow for someone making their first AI video.
 
 **Have your own workflow?** Feel free to borrow the [camera notes](skills/super-prompts/references/camera.md) or the [shot-by-shot prompt example](skills/super-prompts/references/timeline.md). I’d love to hear what works for you.
 
@@ -42,7 +40,7 @@ If colors look too vivid, try lowering saturation or vibrance a little. If the d
 
 [TikTok](https://newsroom.tiktok.com/partnering-with-our-industry-to-advance-ai-transparency-and-literacy?lang=en), [Douyin](https://trust.douyin.com/article/69831756697378034) and other platforms may label these videos as AI-generated. Follow each platform’s disclosure rules, even after editing.
 
-> **v0.1.2 pre-release** · Tested offline with simulated orders. Live Muse generation still needs testing and may use credits.
+> **[v0.1.3 pre-release](https://github.com/AlannnnG/super-ez-ai-tiktok-video-studio/releases/tag/v0.1.3)** · Updated the beginner guide and video brief. Tested offline with simulated orders. Live Muse generation still needs testing and may use credits.
 
 ### MIT license
 
@@ -56,25 +54,23 @@ I hope this saves you some time. Have fun!
 
 ## 中文
 
-**用自己的 AI 角色拍短视频。**
+**更简单的 AI 视频创作工作室，专为零基础用户打造。** 用自己的 AI 角色模仿 TikTok 爆款视频，拍出你的同款。
 
-这是我平时用 Muse 做抖音和 TikTok 视频时，顺手搭着玩的一个小东西。
+无需编程，无需学习提示词。项目内置了[提示词库](skills/super-prompts/SKILL.md)，涵盖人物一致性、画面构图和镜头运动。用日常语言说出想法，Codex 就会为 Muse Video 2 逐镜编写提示词。
 
-> **[v0.1.2 更新说明](https://github.com/AlannnnG/super-ez-ai-tiktok-video-studio/releases/tag/v0.1.2)** · 修复了重做时可能误用上次成片的问题。现在会保留旧版，用你最初上传的原视频和同一角色的正式资料重新制作。
+### 三步拍出第一条视频
+
+1. **连接 Muse。** 下载解压，用 Codex 打开项目文件夹，发一句 **`你好`**。跟着[引导](GUIDE.md#第一次使用)检查环境，连接 Chrome 或 Edge 里的 Muse。
+2. **创建角色。** 发一张照片，或用几句话描述角色。确认长相和身材后，以后就能直接复用。
+3. **把想拍同款的原视频发给 Codex。** 说说想保留什么、改哪里。服装图和背景图可选。首帧怎么做、是否全自动，Codex 会逐项引导你选择。
+
+> 用我的角色跳这段舞，保留原片的运镜和房间，换成黑色连帽卫衣。先让我看一下开头的画面。
+
+你授权后，Codex 会从人物档案里选图、上传到 Muse，最后把成片保存到本地。原片有声音的话，还会配回原声。以后拍同款，不用每次都自己往 Muse 里拖同一批照片。
 
 ### 为什么做这个项目
 
-做一条视频，挑几张人物照倒也不麻烦。可每做一条，都要把那几张图重新找出来，从 Codex 拖到 Muse，改提示词，等生成完再下载、整理。做多了，我就想把这些重复的事交给 Codex。
-
-我也想让第一次接触 AI 视频的朋友，哪怕还不清楚整套流程怎么走、提示词怎么写，也能跟着引导做出第一条片子。
-
-### 适合谁
-
-**刚接触 AI 视频？** 解压后用 Codex 打开项目文件夹，发一句 **`你好`**。跟着[使用说明](GUIDE.md)连接 Chrome 或 Edge 里的 Muse，发张照片或用几句话描述想要的角色就能开始建档。
-
-**已经在用 Muse？** 建好角色后，发一条参考视频，说说想改哪里。你授权后，Codex 就能帮你选图、上传、写提示词、提交生成，最后下载成片、按作品归档。原片有声音的话，还会配回原声。
-
-> 用我的角色拍同款，穿黑色连帽卫衣，房间沿用原片。首帧选 A，全自动制作。
+这是我平时用 Muse 做抖音和 TikTok 视频时，顺手搭着玩的一个小东西。我想省下反复挑照片、改提示词的时间，也想让第一次接触 AI 视频的朋友跟着引导就能做出第一条片子。
 
 **已经有自己的工作流？** 可以直接翻翻我的[运镜笔记](skills/super-prompts/references/camera.md)和[分镜提示词示例](skills/super-prompts/references/timeline.md)。你有更顺手的做法，也欢迎分享给我。
 
@@ -94,7 +90,7 @@ I hope this saves you some time. Have fun!
 
 [抖音](https://trust.douyin.com/article/69831756697378034)、[TikTok](https://newsroom.tiktok.com/partnering-with-our-industry-to-advance-ai-transparency-and-literacy?lang=en) 等平台可能识别并标注 AI 生成的视频。做过后期也请按平台要求主动标注。
 
-> **v0.1.2 预发布版** · 已通过离线模拟测试，Muse 在线生成待实测，生图和视频可能消耗积分。
+> **[v0.1.3 预发布版](https://github.com/AlannnnG/super-ez-ai-tiktok-video-studio/releases/tag/v0.1.3)** · 更新了新手指南和视频创作单。已通过离线模拟测试，Muse 在线生成待实测，生图和视频可能消耗积分。
 
 ### MIT 开源许可
 

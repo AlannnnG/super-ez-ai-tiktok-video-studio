@@ -1,8 +1,8 @@
 # Super EZ 使用说明 · User guide
 
-**Open this folder in Codex and say “Hello”.** Codex checks the local tools, helps connect Chrome or Edge to Muse, and guides you through character creation. Send a reference clip to make one video. You can preview the first frame, preview each shot, or skip previews. No automatic quality checks or paid retries. [English quick start](#english)
+**Making your first AI video?** Open this folder in Codex and say **`Hello`**. Describe what you want in everyday language. Codex uses the built-in prompt library to write each shot for Muse Video 2. [English quick start](#english)
 
-**在 Codex 中打开整个项目文件夹，发送「你好」。** 用自己的角色拍一条参考视频的同款。准备好人物后，每次只需要原视频和两个选择。服装、场景都可以留空。
+**第一次做 AI 视频？** 用 Codex 打开整个项目文件夹，发一句 **`你好`**。无需编程，无需学习提示词。项目内置了提示词库，你只管说想法，Codex 会把它写成 Muse Video 2 能用的分镜提示词。
 
 [项目简介](README.md) · [人物怎么建](#人物只建一次) · [查看分镜示例](skills/super-prompts/references/timeline.md) · [查看提示词引擎](src/prompts.mjs)
 
@@ -11,9 +11,11 @@
 1. 用桌面版 Codex 打开解压后的根目录，确保能看到 `AGENTS.md`、`studio.mjs` 和 `skills`。发 **你好**。无需另装 npm 包，也不用把 Skills 装到全局。
 2. 工作室检查 Node.js 22 以上版本、FFmpeg、ffprobe、写入权限和两套 Skills。按引导接入 Chrome 或 Microsoft Edge。若只有一个已连接的浏览器就使用它。两者都可用时让你选。登录 Muse 和浏览器授权由你完成，密码无需交给工作室。
 3. 选已有角色，或发人物图或描述创建角色。确定脸和全身比例后，按你同意的范围补齐资料。
-4. 上传参考视频，可以直接这样说。
+4. 把想拍同款的原视频发给 Codex。服装和背景可以留空，也可以用文字描述或另附图片。照着下面这句改就行。
 
-> 用刚才的人物拍同款。穿黑色外套，背景沿用原片。首帧选 A，先让我看图。只做一版。
+> 用刚才的角色拍这段舞，换件黑色外套。房间、动作和镜头都跟原片一样。先让我看开头那一张图，等我确认再拍。
+
+**后面交给 Codex。** 它会按原片分析动作、构图和运镜。你授权后，它会从人物档案里选出合适的参考图，连同原片和提示词提交给 Muse。下次用同一角色时，无需再把人物照片一张张拖过去。
 
 也可双击 `index.html`，切换中文或英文。先选 A、B 或 C，再选是否全自动，**把复制的创作单和原视频一起发给 Codex**。A 是推荐选项，首次打开和重置后均不预选。首页还可以浏览本地人物与作品，刷新后显示最近一次保存的进度。网页自身不连接 Muse、不上传资料、不扣积分。
 
@@ -72,9 +74,13 @@
 
 ## English
 
-Extract the ZIP, open the project folder in Codex, send **Hello**, and follow the prompts. You need Node.js 22+, FFmpeg, ffprobe, a Codex session with browser control, and authorized access to Muse in Chrome or Edge. Double-click `index.html` and select EN to prepare a brief and browse your local catalog. Attach your video in the chat.
+1. **Get connected.** Unzip the download, open the folder in Codex and send **`Hello`**. Codex checks for Node.js 22+, FFmpeg and ffprobe. You’ll need browser control in Codex and a Muse account signed in through Chrome or Edge.
+2. **Create a character.** Send a photo or describe the character. Confirm the face and body shape once. You can reuse the saved references for future videos.
+3. **Attach the original video in Codex.** Say what you’d like to change. Outfit and location images are optional. With your permission, Codex selects the saved character images, writes the shot-by-shot prompts and uploads the materials to Muse.
 
-Confirm the face and body shape once. The studio keeps an original portrait, five four-view sheets and hand and foot details. Add an outfit or location if desired. Otherwise, the source is the starting point.
+> Have my character do this dance in a black jacket. Keep the room, moves and camera angles. Show me the opening image and wait for my approval.
+
+You can also open `index.html` and select EN to prepare a brief or browse your local catalog. Send the copied brief and the original clip together in Codex.
 
 Choose both an opening mode and an automation option to copy the brief. A is recommended and starts unselected. Attach references separately and keep links, paths, personal details and manual attachment tags out of the prompt. Changing just the outfit keeps the scene. Describing a replacement outfit retires the old clothing image.
 

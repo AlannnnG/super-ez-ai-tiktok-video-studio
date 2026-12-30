@@ -77,7 +77,7 @@
   function welcome() {
     return `<section class="welcome">${$('#sunset').innerHTML}
       <h2>${t('从一句「你好」开始','Start with “Hello”')}</h2>
-      <p>${t('用 Codex 打开项目，发送问候语，连接 Muse 并创建人物。','Open this project in Codex. Send “Hello” to connect Muse and create a character.')}</p>
+      <p>${t('第一次做 AI 视频？用 Codex 打开项目，发「你好」，跟着引导连接 Muse、创建角色。','New to AI video? Open this folder in Codex and say “Hello” for help connecting Muse and creating your character.')}</p>
       <button class="light" data-copy="hello">${icon('copy')}${t('复制「你好」','Copy “Hello”')}</button>
     </section>`;
   }
@@ -102,7 +102,7 @@
           <h1>${t('视频创作单','Video brief')}</h1>
           <button data-action="reset" class="minor">${icon('reset')}${t('重置','Reset')}</button>
         </div>
-        <p class="lead">${t('填好制作要求，把创作单和原视频一起发给 Codex。','Set your preferences, then send this brief and the original video to Codex.')}</p>
+        <p class="lead">${t('用自己的话写要求，把创作单和原视频一起发给 Codex。它会用内置提示词库写好分镜。','Describe your idea in your own words. Send the brief and original clip to Codex. It uses the built-in prompt library to write each shot.')}</p>
         <div id="choices">
           <label>${t('使用人物','Character')}
             <select name="character" ${ready.length?'':'disabled'}>
@@ -210,7 +210,7 @@
     openDialog(t('使用指南','Quick guide'),`<ol>
       <li>${t('在 Codex 中打开项目文件夹，发送「你好」，按引导检查环境，连接 Chrome 或 Edge 中已登录的 Muse。','Open the project folder in Codex. Send “Hello” to check the environment and connect to Muse in Chrome or Edge.')}</li>
       <li>${t('上传已有的人物资料或描述新人物，确认长相和身材。工作室会补齐四视图和局部参考。','Attach your references or describe a character. Approve their face and proportions before building four-view and detail sheets.')}</li>
-      <li>${t('在创作台填好要求，复制创作单。将原视频及可选参考图附在同一条 Codex 消息中。已有的人物资料会自动调用。','Copy the brief and attach the source clip and any optional reference images to the same Codex message. Saved character references are reused automatically.')}</li>
+      <li>${t('把创作单和原视频一起发给 Codex。服装图和背景图可选。你授权后，Codex 会自动挑选人物参考图，写好提示词并提交给 Muse。','Send the brief and original clip to Codex. Outfit and background images are optional. With your permission, Codex selects saved character images, writes the prompts and submits the job to Muse.')}</li>
       <li>${t('开启首帧保护时，A 只做整片的开场图，B 会为每个镜头制作一张。手动模式会等你确认这些图片，C 关闭时直接生成视频。','A prepares one opening image and B prepares one per shot. Manual mode pauses for approval of those images. C skips this step entirely.')}</li>
       <li>${t('完成后在 Codex 查看成片。刷新此页面可查看本地人物和作品快照，不代表 Muse 的实时连接状态。','View the finished video in Codex. Reload the page to update your local library. It does not display a live connection status.')}</li>
     </ol><button data-copy="hello" class="primary">${icon('copy')}${t('复制「你好」','Copy “Hello”')}</button>`);
