@@ -4,7 +4,7 @@ import {storeFor,check,find,item,timestamp} from './store.mjs';
 import {doctor} from './media.mjs';
 import {brief} from './brief.mjs';
 import {character,approve,bodyDesign,library,supply,describe} from './characters.mjs';
-import {work,sample,plan,confirm,finish,summarize} from './production.mjs';
+import {work,redo,sample,plan,confirm,finish,summarize} from './production.mjs';
 import {pack,arm,receipt,result,failed,revise} from './dispatch.mjs';
 
 const known=b=>['chrome','edge'].includes(b);
@@ -48,8 +48,8 @@ function start(s,lang,db) {
     ...status(s),browserCheckRequired:true};
 }
 export const commands=['你好','hello','doctor','browsers','connect','status','brief','character',
-  'supply','approve','body','library','work','sample','plan','pack','arm','receipt','result','failed','revise','confirm','finish','show','refresh'];
-const mutable={browsers,connect,character,supply,approve,body:bodyDesign,library,work,sample,plan,arm,receipt,result,failed,revise,confirm,finish,
+  'supply','approve','body','library','work','redo','sample','plan','pack','arm','receipt','result','failed','revise','confirm','finish','show','refresh'];
+const mutable={browsers,connect,character,supply,approve,body:bodyDesign,library,work,redo,sample,plan,arm,receipt,result,failed,revise,confirm,finish,
   refresh:s=>({characters:s.characters.length,works:s.works.length})};
 export function run(root,cmd,d={}) {
   check(d && typeof d==='object'&&!Array.isArray(d),'参数须为 JSON 对象');

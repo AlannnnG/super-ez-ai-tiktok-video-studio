@@ -356,3 +356,131 @@ test('a stopped full-body order distinguishes retry from redesign, and newer ins
   assert.match(last.body,/肩宽适中/);
   assert.doesNotMatch(last.body,/收窄肩线|窄肩|原设定高挑|身高中等/);
 });
+
+function delivered(t,mode='C',auto=true) {
+  const f=fixture(t);
+  const {call,model,connect,clip,send,png,ff,root}=f;
+  connect();
+  const character=model(),source=clip();
+  const {id}=call('work',{character,source,mode,auto,outfitFile:png(8),notes:'保留窗边光线'});
+  call('plan',{id,shots});
+  if(mode!=='C'){
+    call('result',{...send(id),first:1,files:mode==='A'?[png(9)]:[png(9),png(10)]});
+    if(!auto)call('confirm',{id,yes:true});
+  }
+  function finishVideo(work,color) {
+    const file=join(root,work+'.mp4');
+    ff('-f','lavfi','-i','color='+color+':s=90x160:r=10:d=2','-c:v','mpeg4',file);
+    call('result',{...send(work),files:[file]});
+    call('finish',{id:work});
+    return call('show',{id:work});
+  }
+  const old=finishVideo(id,'yellow');
+  const request={id,requested:true,reason:'人物本人左手全程不戴目标戒指'};
+  return {...f,old,request,finishVideo};
+}
+
+test('C redo locks the original, keeps the old delivery and blocks relabeled video outputs',media,t=>{
+  const {call,root,old,request,finishVideo}=delivered(t);
+  const archive=JSON.parse(fs.readFileSync(join(root,old.base,'作品信息.json'),'utf8'));
+  assert.equal(archive.original,old.source.file);
+  assert.equal(archive.generated,old.generated.file);
+  for(const output of [old.generated,old.final]){
+    const copy=join(root,'renamed-'+output.hash+'.mp4');
+    fs.copyFileSync(join(root,output.file),copy);
+    for(const source of [output.file,copy]){
+      assert.throws(()=>call('work',{source,mode:'C',auto:true}),/原视频/);
+    }
+    assert.throws(()=>call('redo',{...request,source:copy}),/禁止/);
+  }
+  assert.throws(()=>call('redo',{...request,requested:false}),/明确/);
+  assert.throws(()=>call('redo',{...request,reason:'照 @Video2 修改'}),/标签/);
+  assert.throws(()=>call('redo',{...request,changes:{source:old.final.file}}),/只能/);
+  const retry=call('redo',request);
+  assert.equal(retry.next,'pack');
+  assert.equal(retry.sourceWork,old.id);
+  assert.equal(retry.redoOf,old.id);
+  assert.notEqual(retry.id,old.id);
+  assert.throws(()=>call('redo',request),/未完成/);
+  assert.throws(()=>call('redo',{...request,id:retry.id}),/已交付/);
+  const p=call('pack',{id:retry.id});
+  assert.equal(p.thread,'new');
+  assert.equal(p.stage,'video');
+  assert.equal(p.assets[0].hash,old.source.hash);
+  assert.equal(p.assets[0].key,'source');
+  assert.deepEqual(p.assets.slice(1).map(a=>a.hash),[...old.people,...old.extras].map(a=>a.hash));
+  assert.ok(p.assets.every(a=>a.file.startsWith('workspace/works/'+retry.id+'/')));
+  assert.match(p.body,/保留窗边光线/);
+  assert.match(p.body,/左手全程不戴目标戒指/);
+  assert.match(p.body,/禁止编辑、续拍/);
+  assert.doesNotMatch(p.body,/T001|workspace|\.mp4/);
+  const second=finishVideo(retry.id,'green');
+  const next=call('redo',{...request,id:second.id,reason:'袖口平整'});
+  assert.equal(next.sourceWork,old.id);
+  const again=call('pack',{id:next.id});
+  assert.equal(again.assets[0].hash,old.source.hash);
+  assert.match(again.body,/左手全程不戴目标戒指/);
+  assert.match(again.body,/袖口平整/);
+  assert.deepEqual(call('show',{id:old.id}),old);
+  assert.ok(fs.existsSync(join(root,old.final.file)));
+});
+
+for(const mode of ['A','B'])test(mode+' redo extracts fresh originals and keeps the correction through video',media,t=>{
+  const {call,png,old,send,request}=delivered(t,mode,mode==='A');
+  const {id,originals}=call('redo',{...request,changes:{outfit:'素色长袖'}});
+  const still=call('pack',{id});
+  assert.equal(still.stage,'frames');
+  assert.equal(still.count,mode==='A'?1:2);
+  assert.deepEqual(still.assets.filter(a=>a.key.startsWith('original:')).map(a=>a.hash),old.originals.map(a=>a.hash));
+  assert.ok(originals.every(p=>p.startsWith('workspace/works/'+id+'/')));
+  const files=mode==='A'?[png(12)]:[png(12),png(13)];
+  const result=call('result',{...send(id),first:1,files});
+  if(mode==='B'){
+    assert.equal(result.next,'confirm');
+    assert.throws(()=>call('pack',{id}));
+    call('confirm',{id,yes:true});
+  }else assert.equal(result.next,'pack');
+  const movie=call('pack',{id});
+  assert.equal(movie.assets[0].hash,old.source.hash);
+  assert.equal(movie.assets.filter(a=>a.key.startsWith('frame:')).length,files.length);
+  for(const p of [still,movie]) {
+    assert.match(p.body,/左手全程不戴目标戒指/);
+    assert.match(p.body,/素色长袖/);
+    assert.ok(p.assets.some(a=>a.key==='hands'));
+    assert.ok(!p.assets.some(a=>a.key==='outfit'||[old.final,old.generated,...old.frames].some(x=>x.hash===a.hash)));
+  }
+});
+
+test('legacy output-as-source is recovered only with a unique same-character origin',media,t=>{
+  const {call,old,root,request}=delivered(t);
+  const stateFile=join(root,'workspace/state.json');
+  const s=JSON.parse(fs.readFileSync(stateFile,'utf8'));
+  // Simulate v0.1.1 recording the previous delivery as a new work's source.
+  const mistaken={...old,id:'T002',base:'workspace/works/T002',history:[],extras:[],
+    source:{...old.final,key:'source'},generated:undefined,final:undefined,character:'A02'};
+  s.works.push(mistaken);
+  const retry=()=>call('redo',{...request,id:mistaken.id});
+  fs.writeFileSync(stateFile,JSON.stringify(s));
+  assert.throws(retry,/来源或人物/);
+  mistaken.character=old.character;
+  const open={...mistaken,id:'T003',base:'workspace/works/T003',status:'video',
+    source:{...mistaken.source,file:'workspace/works/T003/01_原视频/source.mp4'}};
+  s.works.push(open);
+  fs.writeFileSync(stateFile,JSON.stringify(s));
+  assert.throws(()=>call('pack',{id:open.id}),/原视频/);
+  const redone=retry();
+  const p=call('pack',{id:redone.id});
+  assert.equal(redone.sourceWork,old.id);
+  assert.equal(p.assets[0].hash,old.source.hash);
+  assert.ok(p.assets.some(a=>a.key==='outfit' && a.hash===old.extras[0].hash));
+});
+
+test('redo never falls back to a generated file when the original is changed or missing',media,t=>{
+  const {call,root,old,request}=delivered(t);
+  const path=join(root,old.source.file);
+  fs.appendFileSync(path,'changed');
+  assert.throws(()=>call('redo',request),/修改/);
+  fs.renameSync(path,path+'.moved');
+  assert.throws(()=>call('redo',request));
+  assert.equal(call('status').works.length,1);
+});

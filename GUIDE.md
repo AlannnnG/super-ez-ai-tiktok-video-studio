@@ -52,6 +52,10 @@
 4. 原片有声时，本地将**整条原声音轨**从开头对齐，包含可能存在的对白和环境声。按画面时长截音或补静音，不改变视频速度，不做音乐分离。原片无声时保留生成结果中的声音。检查文件归属和可播放性后直接交付，不评判脸、动作或穿模，不自动重做。
 5. 在 `workspace/works/T001/` 一类目录按作品归档，包含原片、引用的人物与造型资料、首帧、提示词、原始回件、最终 MP4 和作品信息。仅有实际使用的资料才会创建相应子目录。
 
+## 成片有误时
+
+在原工作室说「重做这条，人物本人左手全程不戴戒指，其他不变」。明确要求重做后，工作室会保留旧版，用你最初上传的短片和同一角色的正式资料另做一版。无需把错片传给 Muse。A/B 会按原片重新制作首帧，C 直接从原片制作视频，可能消耗新的积分。只反馈问题不会自动生成。原片无法确认时会暂停。
+
 ## 运行环境与排查
 
 | 情况 | 怎么处理 |
@@ -78,6 +82,7 @@ Choose both an opening mode and an automation option to copy the brief. A is rec
 - **Automatic** continues without pausing for images. **Manual** waits for approval of A or B. C has no image checkpoint.
 - A reference image is also the styling preview. Images can cost credits. The model may shift timing or framing. You receive one video with the source soundtrack when available. No automatic retries.
 - Keep `workspace/` private. Say “Resume my last task” to check the existing submission. Do not send it again. For local diagnostics run `node studio.mjs doctor`.
+- To request a new version, say “Redo this clip without the ring on the character’s left hand.” The studio keeps the previous delivery and starts from your original upload and character references. A/B generate fresh opening images. C goes straight to video. A new run may cost credits.
 
 ## 开发参考
 

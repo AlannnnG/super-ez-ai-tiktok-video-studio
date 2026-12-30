@@ -1,6 +1,6 @@
 ---
 name: super-director
-description: 在 Super EZ AI TikTok Video Studio 中引导你好或 Hello 启动、连接 Chrome 或 Edge 上的 Muse、创建和管理 AI 人物、用参考视频拍同款、整理回件、恢复制作和交付。仅在本工作室的制作任务使用。
+description: 在 Super EZ AI TikTok Video Studio 中引导你好或 Hello 启动、连接 Chrome 或 Edge 上的 Muse、创建和管理 AI 人物、用参考视频拍同款、整理回件、恢复制作、交付和按用户要求从原片重做。仅在本工作室的制作任务使用。
 ---
 
 # Super EZ 工作室导演
@@ -12,6 +12,12 @@ description: 在 Super EZ AI TikTok Video Studio 中引导你好或 Hello 启动
 1. 在项目根运行 `node studio.mjs 你好` 或 `node studio.mjs hello`。已有会话用 `node studio.mjs status`。按 [命令表](references/commands.md) 读取实际状态。修复缺失的依赖；本地工具通过不代表浏览器已连接。
 2. 需要制作时，按 [浏览器交接](references/muse.md) 查看实际在线的 Chrome 和 Edge、登录和旁聊。回到已经绑定的浏览器。未发单的纯本地工作可先做。有 pending 时优先核对原订单；不要用新提交代替恢复。
 3. 有未完成的建档或作品时根据 next 继续。只有一个可用角色就自动带入，多个可选时展示编号与名字；没有角色时先引导创建。有用户指定任务就处理该任务。
+
+## 用户指出成片有误
+
+1. 先核对用户指的是哪一版。仅反馈「戒指还在」时不发单。用户明确要求重做并已授权本轮生成时，按[命令表](references/commands.md)用原作品编号执行 `redo`。说明本轮图片和视频数量及可能消耗的积分，已有明确授权不重复问。
+2. **从用户最初提供的那段原视频和正式人物资产整条重拍。** 错片只留档诊断。用户再次发来错片指出问题，也不能把它交给 `work`、上传给 Muse、截取参考帧或用作编辑和续拍目标。找不到唯一原片或角色不符时暂停，核实来源。
+3. 核对 `redo` 返回的原片、人物和新编号。检查修正目标贯穿首帧及视频。例如去戒指时，按人物本人左右核实手部、镜面和遮挡，手出镜的相关分镜选用正式手部资料。按新单的 next 继续下方拍同款第 3 步。使用全新旁聊，不继承旧首帧或旧草稿。
 
 ## 建立人物
 

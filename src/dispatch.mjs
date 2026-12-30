@@ -21,7 +21,7 @@ function unique(s,j,id) {
 export function pack(s,d,db) {
   const j=item(s,d.id);
   check(!j.order,'已有提交记录，先核对原单，不能再次发送');
-  const {stage,refs,count}=isPerson(j)?personPacket(j,d):workPacket(j);
+  const {stage,refs,count}=isPerson(j)?personPacket(j,d):workPacket(s,j,db);
   const tally={image:0,video:0};
   if(d.labels!==undefined)check(Array.isArray(d.labels)&&d.labels.length===refs.length&&
     d.labels.every(label=>typeof label==='string'),'请核对实际标签');
@@ -96,6 +96,7 @@ export function result(s,d,db) {
   // Include partial and stopped batches. Reject duplicates before copying to
   // another work's folder, even when the downloaded file has been renamed.
   const ids=new Set(o.assets.map(a=>a.hash));
+  if(stage==='video')for(const w of s.works)if(w.final)ids.add(w.final.hash);
   for(const task of all(s)) {
     for(const order of [...task.history,task.order]) {
       for(const a of order?.received??[])ids.add(a.hash);
@@ -142,7 +143,7 @@ export function revise(s,d,db) {
   } else if(isPerson(j)) {
     revisePerson(j,d);
   } else {
-    check(j.status==='confirm','只允许调整尚未确认的首帧。成片已交付时新建作品以保留原件');
+    check(j.status==='confirm','只允许调整尚未确认的首帧。成片已交付时请用 redo 从原片重做');
     j.frames=[];
     j.status='frames';
   }

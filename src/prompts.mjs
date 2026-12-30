@@ -11,7 +11,7 @@ const purposes = {
   hands: '只取本人手指比例、指甲和腕掌连接，掌背朝向服从动作',
   feet: '只取本人踝、足弓、脚趾与脚跟结构，承重方向服从步态',
   inspiration: '仅按本轮说明参考人物设计，使用当前指定的外观特征',
-  source: '原视频。提供镜头时序、人物动作、表情变化、构图和机位。原演员的五官和体型不参与角色设计',
+  source: '用户最初提供的原视频，唯一的动作与运镜依据。按原片时间线还原表演、构图和机位。原演员的五官和体型不参与角色设计',
   outfit: '只取服装与配饰的款式、面料、颜色、层次和穿法，不取展示者外貌与身形',
   scene: '只取空间布局、陈设、材质与环境光，透视和机位由本镜头确定'
 };
@@ -252,6 +252,21 @@ function movingShot(shot, i, labels) {
   ]);
 }
 
+function correctionLines(brief,still,labels) {
+  if(!brief.correction)return [];
+  const goal=checkPromptText(brief.correction);
+  return [
+    still
+      ? '仅依据下列原视频截图、正式人物及本轮指定的造型资料全新生成开场照片。禁止复用旧版首帧、旧成片或其截图。'
+      : '从 '+labels.get('source')+' 第零秒开始，依据本轮正式人物资料重新生成完整视频。禁止编辑、续拍、拼接或引用先前的生成视频、成片及其衍生帧。',
+    field('本轮必须实现的画面',goal),
+    '若原片、参考图或分镜中存在与本轮明确修改项冲突的细节，以本轮修改为准。其余动作、身份、构图、光线和遮挡关系保持不变。',
+    /戒指|指环|\brings?\b/i.test(goal) &&
+      '按人物本人区分左右手，保留原有镜像。手部参考只取骨骼、指形与肤色。指定去掉的饰品及其金属反光、投影一并消失，指节皮肤与纹理自然连续，不转移到其他手指，不修改其余饰品。',
+    !still && '同一要求覆盖每个镜头。翻转、遮挡解除、重新入画、镜中反射和转场后都保持目标状态。'
+  ];
+}
+
 export function productionPrompt({stage, shots, refs, brief, source}) {
   const still = stage === 'frames';
   if (!still && stage !== 'video') throw new Error('未知的制作阶段。');
@@ -275,6 +290,7 @@ export function productionPrompt({stage, shots, refs, brief, source}) {
     style('outfit', brief.outfit, labels),
     style('scene', brief.scene, labels),
     field('本片特别要求', brief.notes),
+    ...correctionLines(brief,still,labels),
     still && dimensions + '沿用各镜头原始截图的画幅和透视。只重现截图当下可见的姿态、表情和光影，后续变化不提前。保留头顶留白、主体中心、人物占比、视线、身体朝向、手脚边界及下缘裁切。保持前后景遮挡、原光向、景深、清晰度与现场一致。指定服装与场景只改变相应内容，沿用原机位。',
     !still && '沿用原镜头的运动和静止区间。区分人物靠近与相机推进，原片没有放大的区间保持同样视野。动作按原速完成，保留触点、松开和停稳的时机。',
     '画面方向以观众看到的原片为准。区分本人左右与画面左右，保留既有镜像关系和拍摄者视角。',
